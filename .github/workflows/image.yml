@@ -1,37 +1,24 @@
-name: Image bauen
-on:
-  push:
-    paths: ["software/**", "image/**", ".github/workflows/image.yml"]
-  workflow_dispatch:
-permissions:
-  contents: write
-concurrency:
-  group: image-${{ github.ref }}
-  cancel-in-progress: true
+name: Diagnose
+on: push
 jobs:
-  image:
+  bau:
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
-      - name: Werkzeuge
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y qemu-user-static binfmt-support qemu-system-arm qemu-utils parted busybox
-      - name: Image bauen
-        run: sudo bash image/bauen.sh
-      - name: Im nachgestellten Pi 3 testen
-        run: sudo python3 image/testen.py
-      - name: Verpacken
-        run: |
-          sudo chown -R "$(id -u):$(id -g)" out && cd out
-          xz -T0 -6 -k Zuendpult.img
-          sha256sum Zuendpult.img.xz > Zuendpult.img.xz.sha256
-          ls -lh
-      - name: Release
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh release create "v1.${{ github.run_number }}" --target "$GITHUB_SHA" --title "Zündpult 1.${{ github.run_number }}" \
-            --notes "Fertiges Image für Raspberry Pi 3. Zuendpult.img.xz mit dem Raspberry Pi Imager auf die SD-Karte schreiben. Grundlage: $(cat out/basis.txt)" \
-            out/Zuendpult.img.xz out/Zuendpult.img.xz.sha256
+      - run: sudo apt-get update && sudo apt-get install -y qemu-user-static binfmt-support parted
+      - run: sudo bash image/bauen.sh
+      - run: sudo chmod -R a+rX out && zstd -T0 out/Zuendpult.img -o Zuendpult.img.zst && cp out/kernel8.img . && cp out/bcm2710-rpi-3-b.dtb dtb.img
+      - uses: actions/upload-artifact@v4
+        with: {name: img, path: "*.img*", compression-level: 0, retention-days: 1}
+  start:
+    needs: bau
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy: {fail-fast: false, matrix: {n: [1,2,3,4,5,6,7,8]}}
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y qemu-system-arm qemu-utils busybox tcpdump zstd
+      - uses: actions/download-artifact@v4
+        with: {name: img, path: out}
+      - run: cd out && zstd -d --rm Zuendpult.img.zst && mv dtb.img bcm2710-rpi-3-b.dtb
+      - run: sudo python3 image/diagnose.py
