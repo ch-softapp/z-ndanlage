@@ -424,6 +424,12 @@ class Pult:
         if fest and os.path.exists(p):
             os.replace(p, p + ".alt")
         os.replace(p + ".neu", p)
+        if fest:                                # auch das Umbenennen, sonst fehlt nach Stromausfall der letzte Schuss
+            o = os.open(self.ordner, os.O_RDONLY)
+            try:
+                os.fsync(o)
+            finally:
+                os.close(o)
 
     def _merke_gezuendet(self):
         """Schreibt im Hintergrund: eine langsame oder defekte SD-Karte darf das Zuenden nicht stoeren."""
@@ -904,7 +910,7 @@ class Pult:
         elif was == "modus":
             self._nur("sicher", "scharf")
             self.cfg["automatik"] = bool(d.get("automatik"))
-            self._speicher("config.json", self.cfg)
+            self._speicher("config.json", self.cfg, True)
             self.notiz("Betriebsart: " + ("Automatik" if self.cfg["automatik"] else "Von Hand"))
         elif was == "neu":
             self._nur("sicher")

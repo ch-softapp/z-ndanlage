@@ -134,8 +134,20 @@ def teil1(platine):
     assert s["zustand"] == "sicher" and list(dict.fromkeys(k for k, _ in an)) == [3, 16] and not platine.ein
     assert not platine.fremd, f"Fremde Daten an der Platine: {platine.fremd}"
 
+    # Neue Runde, Strom faellt eine Sekunde nach dem ersten Schuss aus, mitten im Zuendimpuls
+    p.ruf("einstellungen", {**e, "meldung24": False, "impuls": 3})
+    p.warte(lambda s: s["zustand"] == "sicher" and s["platinen"][0][1], 60, "online vor Stromausfall")
+    p.ruf("neu", {})
+    p.ruf("scharf", {})
+    p.warte(lambda s: s["zustand"] == "scharf", 20, "scharf vor Stromausfall")
+    p.ruf("start", {})
+    p.warte(lambda s: s["gezuendet"] == [3], 20, "erster Schuss")
+    time.sleep(1)
+    sag("Strom weg, Relais ein:", sorted(platine.ein))
+    assert platine.ein == {3}
 
-def teil2():
+
+def teil2(platine):
     subprocess.run("ip link set zp0 up", shell=True, check=True)
     t = time.monotonic()
     while time.monotonic() - t < 1200:
@@ -150,7 +162,9 @@ def teil2():
     p = Pult("http://192.168.50.1")
     s = p.warte(lambda s: s["zustand"] == "sicher" and s["platinen"][0][1], 300, "Seite über Direktkabel")
     sag("Direkt am Kabel erreichbar. Nach Stromausfall:", s["planname"], "gezündet", s["gezuendet"], s["platinen"])
-    assert s["planname"] == "Test" and s["gezuendet"] == [3, 16] and not s["simulation"]
+    assert s["planname"] == "Test" and s["gezuendet"] == [3] and not s["simulation"]
+    assert not platine.ein, f"Relais nach Neustart noch ein: {platine.ein}"
+    sag("Nach dem Neustart alle Relais aus, nichts läuft von selbst weiter")
 
 
 def main():
@@ -170,7 +184,7 @@ def main():
         log = "pi2.log"
         subprocess.run("ip tuntap add zp0 mode tap", shell=True, check=True)
         q = pi("tap,id=n,ifname=zp0,script=no,downscript=no", log)
-        teil2()
+        teil2(platine)
         sag("ALLES BESTANDEN")
     except BaseException:
         with open(log, errors="replace") as f:
