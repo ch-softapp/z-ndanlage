@@ -1,0 +1,37 @@
+name: Image bauen
+on:
+  push:
+    paths: ["software/**", "image/**", ".github/workflows/image.yml"]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: image-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  image:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Werkzeuge
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y qemu-user-static binfmt-support qemu-system-arm qemu-utils parted busybox
+      - name: Image bauen
+        run: sudo bash image/bauen.sh
+      - name: Im nachgestellten Pi 3 testen
+        run: sudo python3 image/testen.py
+      - name: Verpacken
+        run: |
+          sudo chown -R "$USER" out && cd out
+          xz -T0 -6 -k Zuendpult.img
+          sha256sum Zuendpult.img.xz > Zuendpult.img.xz.sha256
+          ls -lh
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "v1.${{ github.run_number }}" --target "$GITHUB_SHA" --title "Zündpult 1.${{ github.run_number }}" \
+            --notes "Fertiges Image für Raspberry Pi 3. Zuendpult.img.xz mit dem Raspberry Pi Imager auf die SD-Karte schreiben. Grundlage: $(cat out/basis.txt)" \
+            out/Zuendpult.img.xz out/Zuendpult.img.xz.sha256

@@ -1,0 +1,195 @@
+<!DOCTYPE html><html lang="de"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Zündpult</title>
+<style>
+:root{--bg:#11151b;--k:#1b222b;--l:#303b48;--t:#edf1f5;--m:#9aa8b7;--rot:#e5383b;--gelb:#ffc94d;--gruen:#4cc38a;--blau:#6cb2ff}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--t);font:16px/1.4 system-ui,sans-serif;padding-bottom:calc(104px + env(safe-area-inset-bottom))}
+main,header{max-width:680px;margin:auto;padding:12px 16px}
+button,input,select{font:inherit;color:inherit}
+button{background:var(--k);border:1px solid var(--l);border-radius:10px;padding:10px 14px;min-height:46px;cursor:pointer;touch-action:manipulation}
+button:disabled{opacity:.4}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--blau);outline-offset:2px}
+.haupt{background:var(--blau);color:#08131f;border-color:transparent;font-weight:650}
+.gefahr{background:var(--gelb);color:#231900;border-color:transparent;font-weight:650}
+input,select{background:#0c1015;border:1px solid var(--l);border-radius:8px;padding:9px 10px;width:100%;min-height:44px;font-size:16px}
+label{display:block;color:var(--m);font-size:14px}label input,label select{margin-top:3px;color:var(--t)}
+#zu{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 14px;border-radius:12px;background:var(--k);border-left:8px solid var(--m)}
+#zu b{font-size:22px;display:block}#zu small{color:var(--m)}
+#zu.sicher{border-color:var(--gruen)}#zu.scharf,#zu.laeuft,#zu.pause,#zu.test,#zu.pruefen{border-color:var(--rot);background:#33191c}#zu.fehler{border-color:var(--gelb);background:#332a12}
+#zu .sim{color:var(--blau);font-weight:650;font-size:14px}
+nav{display:flex;gap:6px;margin-top:10px}nav button{flex:1;padding:8px 4px}nav button[aria-selected=true]{background:var(--t);color:var(--bg)}
+.reihe{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.reihe>*{flex:1}
+#naechst{text-align:center;padding:14px 0}#naechst .z{font-size:60px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}#naechst .n{font-size:20px;overflow-wrap:anywhere}
+#gitter{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+#gitter button{padding:6px 4px;min-height:68px;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+#gitter b{font-size:20px}#gitter span{font-size:12px;color:var(--m);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#gitter .weg{opacity:.3;background:transparent}#gitter .an{background:var(--rot)}#gitter .wahl{background:var(--gelb);color:#231900}#gitter .wahl span{color:#231900}
+ol,ul{list-style:none;margin:0;padding:0}
+.e{background:var(--k);border-radius:12px;padding:12px;margin:10px 0}.e.jetzt{outline:2px solid var(--gelb)}.e.weg{opacity:.5}
+.kopf{display:flex;gap:8px;align-items:center;margin-bottom:8px}.kopf input{flex:1;min-width:0}.kopf button{padding:6px;min-width:40px}
+.feld{display:grid;grid-template-columns:.8fr 1.5fr 1fr 1fr 1.15fr .9fr;gap:8px}
+@media(max-width:480px){.feld{grid-template-columns:1fr 1fr}}
+.vor button{display:block;width:100%;text-align:left;margin-top:4px;font-size:14px}.vor small,.hin{color:var(--m)}
+#log li{font-variant-numeric:tabular-nums;font-size:14px;padding:4px 0;border-bottom:1px solid var(--l)}
+#stopp{position:fixed;left:0;right:0;bottom:0;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--l);z-index:5}
+#stopp button{display:block;width:100%;max-width:648px;margin:auto;background:var(--rot);color:#fff;border:0;font-size:24px;font-weight:750;min-height:72px}
+#funk{position:sticky;top:0;background:var(--gelb);color:#231900;padding:10px 16px;text-align:center;font-weight:650;z-index:6}
+.dlg{position:fixed;inset:0 0 100px;background:#000b;display:grid;place-items:center;padding:16px;z-index:4}.dlg form{background:var(--k);border:1px solid var(--l);border-radius:14px;padding:18px;width:100%;max-width:400px}
+.dlg h2{margin:0 0 8px}.haken{display:flex;gap:10px;align-items:center;margin:10px 0;color:var(--t);font-size:16px}.haken input{width:24px;min-height:24px;margin:0;flex:none}
+#fehl{position:fixed;left:16px;right:16px;bottom:112px;max-width:648px;margin:auto;background:var(--gelb);color:#231900;border-radius:10px;padding:12px;z-index:7}
+h2{font-size:18px;margin:20px 0 8px}
+#stopp small{display:none}
+@media(min-width:960px){main,header{max-width:1280px;padding:14px 28px}header{display:grid;grid-template-columns:1fr 420px;gap:16px;align-items:stretch}nav{margin:0}
+#show:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);grid-template-rows:auto 1fr;gap:0 32px}.li{grid-area:1/1}.fo{grid-area:2/1}.re{grid-area:1/2/3/3}
+#naechst .z{font-size:112px}#naechst .n{font-size:28px}#akt button{min-height:64px;font-size:20px}.re h2,.li{margin-top:8px}
+#gitter{gap:10px}#gitter.viele{grid-template-columns:repeat(6,1fr)}#gitter button{min-height:min(104px,10.4vh)}#gitter b{font-size:30px}#gitter span{font-size:14px;padding:0 6px}
+.fo .e{padding:9px 12px;margin:6px 0}
+#edit .e{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.7fr);gap:0 16px;align-items:end}#edit .kopf{margin:0}#edit .vor{grid-area:2/1}
+#technik .feld{grid-template-columns:repeat(4,1fr)!important}
+#stopp button{max-width:1224px;min-height:76px}#stopp small{display:inline;font-size:15px;font-weight:500;margin-left:14px}#fehl{max-width:1224px}}
+#art{display:flex;gap:0;border:1px solid var(--l);border-radius:10px;overflow:hidden}#art button{flex:1;border:0;border-radius:0;background:transparent}#art button[aria-pressed=true]{background:var(--t);color:var(--bg);font-weight:650}
+.zeiten{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px;grid-column:1/-1}.zeiten button{min-height:44px;padding:6px 12px;font-size:14px}.zeiten button[aria-pressed=true]{background:var(--t);color:var(--bg);font-weight:650}
+#gitter .glut{background:#7a3d08;opacity:1}#gitter .glut span{color:var(--t)}
+#summe{text-align:center;padding:14px 0 4px}#summe b{display:block;font-size:34px;font-variant-numeric:tabular-nums;line-height:1.2}
+#versagt{background:var(--gelb);color:#231900;border-radius:10px;padding:12px 14px;margin-top:10px;font-weight:650;font-size:18px}#versagt div+div{margin-top:8px}#versagt small{display:block;font-weight:400;font-size:14px}
+@media(min-width:960px){#versagt{grid-column:1/-1;grid-row:2;margin:0}}
+#gitter .kaputt{background:var(--gelb);color:#231900;opacity:1}#gitter .kaputt span{color:#231900}
+.plk{background:var(--k);border-radius:12px;padding:14px;margin:12px 0;display:grid;gap:12px}.kn{display:flex;gap:8px;flex-wrap:wrap}.kn button{flex:1;background:#0c1015}
+@media(min-width:960px){.plk{grid-template-columns:1fr 1fr}}
+.re2{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;justify-content:flex-end}#span{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}#span i{font-style:normal;font-size:14px;font-weight:650;border:1px solid var(--l);border-radius:8px;padding:3px 9px;color:var(--m);white-space:nowrap}#span .weg{background:var(--gelb);border-color:transparent;color:#231900}#span .an{color:var(--gruen);border-color:var(--gruen)}#span .heiss{background:var(--rot);border-color:transparent;color:#fff}
+@media(max-width:700px){#zu{display:block}.re2,#span{justify-content:flex-start}.re2:has(i),.re2:has(#sim:not([hidden])){margin-top:8px}}
+</style></head><body>
+<div id="funk" role="alert" hidden>Keine Verbindung zum Zündpult. STOPP geht jetzt nur am Not-Aus. Kommt die Verbindung gleich zurück, läuft die Show von selbst weiter.</div>
+<header><div id="zu"><div><b id="zt">Verbinde</b><small id="zm"></small></div><span class="re2"><span id="span"></span><span class="sim" id="sim" hidden>SIMULATION</span></span></div>
+<div id="versagt" role="alert" hidden></div><nav role="tablist"><button role="tab" data-t="show" aria-selected="true">Show</button><button role="tab" data-t="planen" aria-selected="false">Plan</button><button role="tab" data-t="technik" aria-selected="false">Technik</button></nav></header>
+<main>
+<section id="show"><div class="li"><div id="art" role="group" aria-label="Betriebsart"><button data-a="1">Automatik</button><button data-a="">Von Hand</button></div><div id="naechst"></div><div class="reihe" id="akt"></div></div>
+<div class="re"><h2>Kanäle</h2><p class="hin" id="handhin"></p><div id="gitter"></div></div><div class="fo"><h2 id="fh">Reihenfolge</h2><ol id="folge"></ol></div></section>
+<section id="planen" hidden><div class="plk"><label>Gespeicherte Pläne<select id="p_wahl"></select></label><label>Name dieses Plans<input id="p_name" maxlength="60" placeholder="z. B. Silvester 2026"></label>
+<div class="kn"><button id="p_neu">Neu</button><button id="p_kopie">Kopie</button><button id="p_weg">Löschen</button></div>
+<div class="kn"><button id="p_sich">Plan als Datei sichern</button><button id="p_alle">Alle sichern</button><button id="p_lad">Datei laden</button><input type="file" id="p_datei" accept=".json,application/json" hidden></div></div><p class="hin" id="planhin"></p><div class="zeiten"><span class="hin">Alle Batterien:</span><button data-z="fw">FWsim-Zeiten</button><button data-z="orig">Originalzeiten</button></div><ol id="edit"></ol><div id="summe" aria-live="polite"></div>
+<div class="reihe"><button id="dazu">Batterie hinzufügen</button><button id="sichern" class="haupt">Plan speichern</button></div></section>
+<section id="technik" hidden><h2>Einstellungen</h2><div class="feld" style="grid-template-columns:1fr 1fr">
+<label>Betrieb<select id="c_sim"><option value="1">Simulation</option><option value="0">Echte Platine</option></select></label>
+<label>Platinen<select id="c_pl"><option value="16+8">16er + 8er</option><option value="16">nur 16er</option><option value="8">nur 8er</option></select></label><label>Meldung Zündspannung (GPIO17)<select id="c_24"><option value="">aus</option><option value="1">an</option></select></label><label>Meldung Steuerspannung (GPIO27)<select id="c_12"><option value="">aus</option><option value="1">an</option></select></label><label>Zündimpuls (s)<input id="c_impuls" inputmode="decimal"></label><label>Vorlauf (s), 0 = sofort<input id="c_vorlauf" inputmode="decimal"></label>
+<label>Baudrate<input id="c_baud" inputmode="numeric"></label><label>Schnittstelle 16er<input id="c_port" autocapitalize="off"></label></div>
+<div class="reihe"><button id="c_ok" class="haupt">Übernehmen</button><button id="neu">Neu geladen: alle Kanäle freigeben</button></div>
+<h2>Lampentest</h2><p class="hin">Schaltet alle Kanäle nacheinander je eine halbe Sekunde. Nur mit Lämpchen, nie mit angeschlossenen Zündern.</p><button id="lampe">Lampentest starten</button>
+<h2>Protokoll</h2><ul id="log"></ul></section></main>
+<div id="fehl" role="alert" hidden></div>
+<div class="dlg" id="dlg" hidden></div>
+<div id="stopp"><button>STOPP<small>Taste Esc</small></button></div>
+<script>
+const $=i=>document.getElementById(i),E=(t,p={},...c)=>{const e=document.createElement(t);for(const k in p)k in e?e[k]=p[k]:e.setAttribute(k,p[k]);e.append(...c);return e};
+let tok='',S=null,plan=null,planAlt=null,geaendert=false,wahl=0,bat=[],ok=0,cfgDa=false;
+try{tok=sessionStorage.getItem('zp')||''}catch(e){}
+const NAMEN={start:'Verbinde',sicher:'GESICHERT',pruefen:'Prüfe Relais',scharf:'SCHARF',laeuft:'LÄUFT',pause:'PAUSE',test:'LAMPENTEST',fehler:'FEHLER'};
+const num=v=>parseFloat(String(v).replace(',','.'));
+let auto=false,ft;function melde(t){$('fehl').style.background='';$('fehl').textContent=t;$('fehl').hidden=false;clearTimeout(ft);ft=setTimeout(()=>$('fehl').hidden=true,5000)}
+async function hol(p,d,ms=2500){const a=new AbortController(),t=setTimeout(()=>a.abort(),ms);
+ try{const r=await fetch(p,{method:d?'POST':'GET',headers:{'X-Token':tok,'X-Zuendpult':'1','Content-Type':'application/json'},body:d?JSON.stringify(d):undefined,signal:a.signal});
+ return{code:r.status,j:await r.json()}}finally{clearTimeout(t)}}
+async function tu(w,d={}){try{const r=await hol('/api/'+w,d);if(r.code!==200){melde(r.j.fehler);if(r.code===401)anmelden();return null}frag();return r.j}catch(e){melde('Befehl nicht bestätigt. Verbindung prüfen.');return null}}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();zu();$('stopp').firstChild.click()}});
+$('stopp').firstChild.onclick=async()=>{for(let i=0;i<4;i++){try{const r=await hol('/api/stopp',{},900);if(r.code===200){frag();return}}catch(e){}}melde('STOPP nicht bestätigt. Not-Aus drücken und Schlüssel abziehen!')};
+function dialog(titel,text,felder,knopf,los,klasse='haupt'){const f=E('form',{},E('h2',{textContent:titel}),E('p',{className:'hin',textContent:text}),...felder,
+ E('div',{className:'reihe'},E('button',{type:'button',textContent:'Abbrechen',onclick:zu}),E('button',{type:'submit',className:klasse,textContent:knopf})));
+ f.onsubmit=async e=>{e.preventDefault();if(await los())zu()};$('dlg').replaceChildren(f);$('dlg').hidden=false;const i=f.querySelector('input:not([type=checkbox])');if(i)i.focus()}
+function zu(){$('dlg').hidden=true}
+const haken=t=>E('label',{className:'haken'},E('input',{type:'checkbox',required:true}),t);
+const pin=()=>E('input',{type:'password',inputMode:'numeric',autocomplete:'off',required:true,'aria-label':'PIN',placeholder:'PIN'});
+async function holToken(d){const r=await tu('anmelden',d);if(!r)return false;tok=r.token;try{sessionStorage.setItem('zp',tok)}catch(e){}frag();return true}
+function anmelden(){if(!S.pin&&S.frei)return holToken({});const p=S.pin?pin():'';dialog('Bedienung übernehmen','Nur ein Gerät bedient das Zündpult. Läuft gerade ein Ablauf, geht er dabei in Pause.',[p],'Anmelden',()=>holToken({pin:p.value}))}
+function scharf(){const p=S.pin?pin():'';dialog('Scharf schalten',S.platinen.filter(p=>p[1]===false).map(p=>p[0]+' ist offline, Kanal '+p[3]+' bis '+p[4]+' zünden erst, wenn sie wieder da ist. ').join('')+'Danach kann jeder Kanal zünden.',[haken('Niemand steht an den Batterien'),haken('Sicherheitsabstand passt für alle Zuschauer'),p],'Scharf schalten',async()=>!!await tu('scharf',{pin:p.value}),'gefahr')}
+const knopf=(t,f,c='',d=false)=>E('button',{textContent:t,onclick:f,className:c,disabled:d});
+// Der Knopf wechselt nach dem Zünden auf den nächsten Kanal: kurz sperren, damit ein Doppelklick nicht zwei zündet
+const zknopf=(t,f)=>{const b=knopf(t,()=>{b.disabled=true;f();setTimeout(()=>b.disabled=false,800)},'gefahr',true);setTimeout(()=>b.disabled=false,600);return b};
+const zeit=s=>{s=Math.max(0,s);return s<100?Math.ceil(s)+' s':Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0')};
+const wann=(z,i)=>i===0?'als Erste':z.art==='weiter'?'wartet auf „Weiter“':z.art==='mit'?(z.abstand?z.abstand+' s nach Start der vorherigen':'zusammen mit der vorherigen'):z.abstand<0?-z.abstand+' s vor Ende der vorherigen':z.abstand>0?z.abstand+' s nach Ende der vorherigen':'direkt nach der vorherigen';
+const sch=p=>p&&p.schuss?p.schuss+' Schuss':'';
+let akey='';
+function male(){const z=S.zustand,n=S.plan.find(p=>p.kanal===S.naechster),aktiv=z==='laeuft'||z==='pause',ab=S.platinen.filter(p=>p[1]===false),gibts=S.platinen.length>ab.length;
+ $('zu').className=z;$('zt').textContent=NAMEN[z]||z;$('zm').textContent=S.meldung;$('sim').hidden=!S.simulation;$('span').replaceChildren(...S.platinen.map(([n,v,grund])=>E('i',{className:v?'an':v===false?'weg':'',title:grund||'',textContent:n+(v?' online':v===false?' offline':' simuliert')})),...S.spannungen.map(([n,v])=>E('i',{className:v?(n==='Zündspannung'?'heiss':'an'):'',textContent:n+(v?' an':v===false?' nicht gemeldet':': Meldung gestört')})));const o24=S.spannungen.filter(x=>!x[1]).map(x=>x[0]).concat(gibts?[]:['eine Platine']).join(' und ');
+ const rest=(aktiv?[...S.folge.map(k=>S.plan.find(p=>p.kanal===k)).filter(Boolean),...S.plan.filter(p=>!S.folge.includes(p.kanal))]:S.plan).filter(p=>!S.gezuendet.includes(p.kanal)),offen=rest.length,hb=!S.automatik,hn=rest[0],su=rest.reduce((a,p)=>a+(p.schuss||0),0);
+ const vs=S.versagt||[],wl=[];
+ for(const k of vs)wl.push(['Kanal '+k+' hat nicht geschaltet',(z==='laeuft'?'Die Show läuft weiter, am Ende kommt ein zweiter Versuch. ':'')+'Nicht hingehen. Die Batterie gilt weiter als scharf, bis der Schlüssel abgezogen ist.']);
+ if(S.klemmt.length)wl.push(['Kanal '+S.klemmt.join(', ')+' lässt sich nicht abschalten','Steht weiter unter Spannung. Die Show läuft weiter, danach zuerst Schlüssel abziehen.']);
+ if(S.haengt.length)wl.push(['Kanal '+S.haengt.join(', ')+' kann noch unter Spannung stehen','Die Platine fiel mitten im Zündimpuls aus. STOPP erreicht sie nicht, nur Schlüssel oder Not-Aus.']);
+ for(const [n,,g,v,b] of ab)wl.push([n+' offline: '+(g||'keine Antwort'),'Kanal '+v+' bis '+b+' zünden gerade nicht. Das Pult verbindet sie von selbst wieder'+(gibts?', die andere Platine läuft weiter.':'.')]);
+ $('versagt').hidden=!wl.length;$('versagt').replaceChildren(...wl.map(([a,b])=>E('div',{textContent:a},E('small',{textContent:b}))));
+ document.querySelectorAll('#art button').forEach(b=>{b.setAttribute('aria-pressed',!!b.dataset.a===S.automatik);b.disabled=!S.ich||!(z==='sicher'||z==='scharf')});
+ // Groß steht immer die zuletzt gezündete Batterie, die noch brennt, mit ihrer Restzeit
+ const nx=aktiv?n:null,feuer=S.brennt.filter(b=>!b[2]),jz=feuer.length?feuer[feuer.length-1]:S.brennt[0],jp=jz&&(S.plan.find(p=>p.kanal===jz[0])||{kanal:jz[0],name:'Kanal '+jz[0]}),B=(k,t)=>E('div',{className:k,textContent:t}),info=p=>[sch(p),p.dauer+' s'].filter(Boolean).join(' · ');
+ $('art').hidden=aktiv;
+ $('naechst').replaceChildren(...(z==='test'?[B('z','Kanal '+S.test_k)]:jz?[B('hin',(jz[2]?'Zündschnur brennt: Kanal ':'Brennt gerade: Kanal ')+jz[0]),B('n',jp.name),B('hin',jz[2]?'erster Schuss in':sch(jp)),B('z',zeit(jz[2]||jz[1]))]:
+  z==='laeuft'&&!S.gezuendet.length&&!vs.length&&S.rest!=null?[B('hin','Start in'),B('z',zeit(S.rest))]:[B('n',!S.plan.length?'Noch kein Plan. Lege ihn unter „Plan“ an.':!offen?'Show fertig':aktiv||(z==='scharf'&&S.gezuendet.length)?'Gerade brennt nichts':offen+' von '+S.plan.length+' Batterien bereit'+(su?', '+su+' Schuss':'')),...(S.planname?[B('hin','Plan: '+S.planname)]:[]),...(o24&&z==='sicher'?[B('hin','Zum Scharfschalten fehlt: '+o24)]:[])]));
+ const k=[z,S.ich,offen>0,n&&n.kanal,geaendert,hb,hn&&hn.kanal,S.vorlauf,S.gezuendet.length>0,vs.join('+'),o24].join();
+ if(k!==akey){akey=k;wahl=0;const a=[];
+  if(!S.ich)a.push(knopf('Bedienung übernehmen',anmelden,'haupt'));
+  else if(z==='sicher'&&(offen||hb||!S.plan.length))a.push(knopf('Scharf schalten',()=>geaendert?melde('Der Plan hat ungespeicherte Änderungen.'):scharf(),'gefahr',!!o24));
+  else if(z==='scharf'&&hb){if(hn)a.push(zknopf('Kanal '+hn.kanal+' zünden',()=>tu('hand',{kanal:hn.kanal})))}
+  else if(z==='scharf')a.push(knopf(S.vorlauf?'Ablauf starten ('+S.vorlauf+' s Vorlauf)':'Ablauf sofort starten',()=>tu('start'),'gefahr',!offen));
+  else if(z==='laeuft'){a.push(knopf('Pause',()=>tu('pause')));if(n)a.push(knopf('Überspringen',()=>tu('ueberspringen',{kanal:n.kanal})),zknopf('Kanal '+n.kanal+' zünden',()=>tu('weiter',{kanal:n.kanal})))}
+  else if(z==='pause'){const v=vs[vs.length-1];if(v)a.push(zknopf('Kanal '+v+' nochmal',()=>tu('hand',{kanal:v})));if(n)a.push(knopf('Überspringen',()=>tu('ueberspringen',{kanal:n.kanal})));a.push(knopf('Fortsetzen',()=>tu('fortsetzen'),'gefahr'))}
+  else if(z==='fehler')a.push(knopf('Fehler behoben, neu prüfen',()=>tu('quittieren'),'haupt'));
+  if(S.ich&&S.gezuendet.length&&['sicher','scharf','pause'].includes(z))a.unshift(knopf('Neu starten',neustart,a.length?'':'haupt'));
+  $('akt').replaceChildren(...a)}
+ gitter();
+ const danach=rest;$('fh').textContent=S.gezuendet.length?'Danach':'Reihenfolge';$('fh').hidden=!danach.length;
+ $('folge').replaceChildren(...danach.map(p=>E('li',{className:'e'},E('b',{textContent:p.kanal+'  '+p.name}),E('div',{className:'hin',textContent:[hb?'':wann(p,S.plan.indexOf(p)),info(p)].filter(Boolean).join(' · ')}))));
+ $('log').replaceChildren(...S.log.slice().reverse().map(l=>E('li',{textContent:l[0]+'  '+l[1]})));
+ if(S.cfg&&!cfgDa){cfgDa=true;const c=S.cfg;$('c_sim').value=c.simulation?'1':'0';$('c_pl').value=c.platinen;$('c_24').value=c.meldung24?'1':'';$('c_12').value=c.meldung12?'1':'';$('c_impuls').value=c.impuls;$('c_vorlauf').value=c.vorlauf;$('c_baud').value=c.baud;$('c_port').value=c.schnittstelle}
+ const frei=S.ich&&z==='sicher';$('neu').disabled=!frei;$('c_ok').disabled=!(S.ich&&(frei||z==='fehler'));$('lampe').disabled=!(S.ich&&z==='scharf');$('sichern').disabled=!frei;for(const i of ['p_wahl','p_neu','p_kopie','p_lad'])$(i).disabled=!frei;$('p_weg').disabled=!frei||!planAlt;$('p_sich').disabled=!plan||!plan.length;$('p_alle').disabled=!S.ich||!S.plaene.length;
+ $('planhin').textContent=!S.ich?'Zum Speichern erst die Bedienung übernehmen.':frei?'Laufzeiten sind Richtwerte. Trag eigene Messungen ein, wenn du welche hast.':'Speichern geht nur im gesicherten Zustand.';
+ if(!geaendert&&(JSON.stringify(plan)!==JSON.stringify(S.plan)||planAlt!==(S.planname||null))){plan=structuredClone(S.plan);planAlt=S.planname||null;$('p_name').value=S.planname;editor()}
+ wahlliste();}
+let wk='';
+function wahlliste(){const k=JSON.stringify([S.plaene,planAlt]);if(k===wk||document.activeElement===$('p_wahl')&&wk&&k.length===wk.length)return;wk=k;
+ $('p_wahl').replaceChildren(...(planAlt?[]:[E('option',{value:'',textContent:S.plaene.length?'Neuer Plan (noch nicht gespeichert)':'Noch keiner gespeichert'})]),...S.plaene.map(([n,z])=>E('option',{value:n,textContent:n+' · '+z+(z===1?' Batterie':' Batterien')})));$('p_wahl').value=planAlt||''}
+let gk='';
+function gitter(){const hand=S.ich&&(S.zustand==='scharf'||S.zustand==='pause');
+ $('handhin').textContent=hand?(S.automatik?'Einzeln zünden: Kanal antippen, dann noch einmal.':'Ein Klick auf einen Kanal zündet sofort.'):'Einzeln zünden geht nur, wenn scharf geschaltet ist.';
+ const k=JSON.stringify([S.klemmt,S.platinen,S.versagt,S.kanaele,hand,S.brennt.map(b=>[b[0],!!b[2]]),S.automatik,wahl,S.an,S.gezuendet,S.plan]);if(k===gk)return;gk=k;
+ $('gitter').className=S.kanaele>16?'viele':'';$('gitter').replaceChildren(...Array.from({length:S.kanaele},(_,i)=>{const n=i+1,p=S.plan.find(x=>x.kanal===n),w=S.gezuendet.includes(n);
+ const offl=S.platinen.some(x=>x[1]===false&&n>=x[3]&&n<=x[4]);return E('button',{className:S.klemmt.includes(n)||S.versagt.includes(n)&&wahl!==n?'kaputt':S.brennt.some(b=>b[0]===n)?'glut':S.an.includes(n)&&!w?'an':w?'weg':wahl===n?'wahl':'',disabled:!hand||w||offl,onclick(){if(!S.automatik||wahl===n){wahl=0;tu('hand',{kanal:n})}else{wahl=n;setTimeout(()=>{if(wahl===n){wahl=0;gitter()}},3000)}gitter()}},E('b',{textContent:n}),E('span',{textContent:S.klemmt.includes(n)?'klemmt':offl&&!w?'offline':wahl===n?'zünden?':S.versagt.includes(n)?'Fehler':S.brennt.some(b=>b[0]===n&&b[2])?'Zündschnur':S.brennt.some(b=>b[0]===n)?'brennt':w?'fertig':p?p.name:'frei'}),...(!w&&p&&p.schuss?[E('span',{textContent:sch(p)})]:[]))}))}
+// Gleiche Rechnung wie im Ablauf: Abstände und Überlappungen zählen mit
+function summe(){let f=0,st=0,en=0,w=0;plan.forEach((p,i)=>{const l=p.lunte||0,a=p.abstand||0;if(i){f=Math.max(f,p.art==='mit'?st+a-l:p.art==='weiter'?en:en+a-l);if(p.art==='weiter')w++}st=f+l;en=Math.max(en,st+(p.dauer||0))});
+ en=Math.round(en);const su=plan.reduce((a,p)=>a+(p.schuss||0),0);$('summe').hidden=!plan.length;
+ $('summe').replaceChildren(E('span',{className:'hin',textContent:'Gesamtlaufzeit'}),E('b',{textContent:Math.floor(en/60)+':'+String(en%60).padStart(2,'0')+' min'}),E('span',{className:'hin',textContent:plan.length+(plan.length===1?' Batterie':' Batterien')+(su?' · '+su+' Schuss':'')+(w?' · plus deine Wartezeit bei „Weiter“':'')}))}
+function editor(){summe();$('edit').replaceChildren(...plan.map((z,i)=>{
+ const aend=()=>{geaendert=true;akey='';summe()},vor=E('div',{className:'vor'}),d=E('input',{value:z.dauer,inputMode:'decimal',oninput(){z.dauer=num(this.value);aend();wahlz()}}),zb=E('div',{className:'zeiten'}),s=E('input',{value:z.schuss||'',inputMode:'numeric',oninput(){z.schuss=num(this.value)||0;aend()}});
+ const n=E('input',{value:z.name,placeholder:'Batterie suchen oder Name','aria-label':'Name',oninput(){z.name=this.value;aend();const q=this.value.toLowerCase().split(/\s+/).filter(Boolean);
+  vor.replaceChildren(...(q.join('').length<2?[]:bat.filter(b=>{const t=(b[0]+' '+b[1]).toLowerCase();return q.every(x=>t.includes(x))}).slice(0,6)).map(b=>E('button',{type:'button',onclick(){z.name=b[1];n.value=b[1];z.dauer=b[4]||b[5]||b[3];d.value=z.dauer;z.schuss=b[2];s.value=b[2]||'';z.fw=b[4]||0;z.orig=b[3]||b[5]||0;wahlz();aend();vor.replaceChildren()}},b[1]+' ',E('small',{textContent:[b[0],b[2]&&b[2]+' Schuss',b[4]&&'FWsim '+b[4]+' s',b[5]&&'Hersteller '+b[5]+' s',b[3]&&'Shop '+b[3]+' s'].filter(Boolean).join(' · ')}))))}});
+ function wahlz(){zb.replaceChildren(...(z.fw||z.orig?[E('span',{className:'hin',textContent:'Laufzeit nach:'}),...[['FWsim',z.fw],['Original',z.orig]].map(([t,v])=>E('button',{type:'button',textContent:v?t+' '+v+' s':t+' fehlt',disabled:!v,'aria-pressed':!!v&&z.dauer===v,onclick(){z.dauer=v;d.value=v;aend();wahlz()}}))]:[]))}wahlz();
+ const tausch=j=>{[plan[i],plan[j]]=[plan[j],plan[i]];aend();editor()};
+ return E('li',{className:'e'},E('div',{className:'kopf'},n,E('button',{textContent:'↑','aria-label':'nach oben',disabled:!i,onclick:()=>tausch(i-1)}),E('button',{textContent:'↓','aria-label':'nach unten',disabled:i===plan.length-1,onclick:()=>tausch(i+1)}),E('button',{textContent:'×','aria-label':'löschen',onclick(){plan.splice(i,1);aend();editor()}})),vor,
+ E('div',{className:'feld'},E('label',{},'Kanal',E('input',{value:z.kanal,inputMode:'numeric',oninput(){z.kanal=num(this.value);aend()}})),
+ E('label',{},'Start',(()=>{const s=E('select',{onchange(){z.art=this.value;aend()}},...[['nach','nach Ende'],['mit','nach Start'],['weiter','auf „Weiter“']].map(o=>E('option',{value:o[0],textContent:o[1]})));s.value=z.art;return s})()),
+ E('label',{},'Abstand (s)',E('input',{value:z.abstand,oninput(){z.abstand=num(this.value);aend()}})),E('label',{},'Laufzeit (s)',d),E('label',{},'Zündschnur (s)',E('input',{value:z.lunte||0,inputMode:'decimal',oninput(){z.lunte=num(this.value)||0;aend()}})),E('label',{},'Schuss',s)),zb)}))}
+$('dazu').onclick=()=>{if(plan.length>=S.kanaele)return melde('Es gibt nur '+S.kanaele+' Kanäle.');let k=1;while(plan.some(p=>p.kanal===k))k++;plan.push({kanal:k,name:'',art:'nach',abstand:0,dauer:30,schuss:0,lunte:0,fw:0,orig:0});geaendert=true;akey='';editor();$('edit').lastChild.querySelector('input').focus()};
+const planSichern=async()=>{if(await tu('plan',{plan,name:$('p_name').value,alt:planAlt})){geaendert=false;akey='';await frag();hinweis('Gespeichert')}};
+$('sichern').onclick=planSichern;
+function hinweis(t){melde(t);$('fehl').style.background='var(--gruen)'}
+const verwerfen=los=>geaendert?dialog('Änderungen verwerfen?','Der offene Plan hat Änderungen, die noch nicht gespeichert sind.',[],'Verwerfen',async()=>{geaendert=false;await los();return true},'gefahr'):los();
+const frisch=(p,n)=>{plan=p;planAlt=null;geaendert=true;akey='';wk='';$('p_name').value=n;editor();male();$('p_name').focus()};
+$('p_name').oninput=()=>{geaendert=true;akey=''};
+$('p_wahl').onchange=function(){const n=this.value;this.blur();wk='';if(n)verwerfen(()=>tu('plan_oeffnen',{name:n}));wahlliste()};
+$('p_neu').onclick=()=>verwerfen(()=>frisch([],''));
+$('p_kopie').onclick=()=>frisch(structuredClone(plan),(($('p_name').value||'Plan').slice(0,52)+' Kopie'));
+$('p_weg').onclick=()=>dialog('Plan löschen?','„'+planAlt+'“ wird vom Pi gelöscht.',[],'Löschen',async()=>{const r=await tu('plan_loeschen',{name:planAlt});if(r){geaendert=false;await frag()}return !!r},'gefahr');
+function alsDatei(plaene,name){const a=E('a',{href:URL.createObjectURL(new Blob([JSON.stringify({zuendpult:1,plaene},null,1)],{type:'application/json'})),download:'Zuendplan '+name.replace(/[^\p{L}\p{N} ._-]+/gu,' ').trim()+'.json'});document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),9000)}
+$('p_sich').onclick=()=>{const n=$('p_name').value.trim()||'ohne Namen';alsDatei([{name:n,plan}],n)};
+$('p_alle').onclick=async()=>{const r=await tu('plaene_holen');if(r)alsDatei(r.plaene,'alle '+new Date().toISOString().slice(0,10))};
+$('p_lad').onclick=()=>verwerfen(async()=>{$('p_datei').value='';$('p_datei').click()});
+$('p_datei').onchange=async function(){const f=this.files[0];if(!f)return;let j;try{j=JSON.parse(await f.text())}catch(e){}if(!j||j.zuendpult!==1)return melde('Das ist keine Plan-Datei vom Zündpult.');
+ const r=await tu('plaene_laden',{plaene:j.plaene});if(r){geaendert=false;await frag();hinweis(r.namen.length===1?'Geladen: '+r.namen[0]:r.namen.length+' Pläne geladen')}};
+$('c_ok').onclick=async()=>{if(await tu('einstellungen',{platinen:$('c_pl').value,meldung24:!!$('c_24').value,meldung12:!!$('c_12').value,simulation:$('c_sim').value==='1',impuls:num($('c_impuls').value),vorlauf:num($('c_vorlauf').value),baud:num($('c_baud').value),schnittstelle:$('c_port').value}))cfgDa=false};
+document.querySelectorAll('#art button').forEach(b=>b.onclick=()=>tu('modus',{automatik:!!b.dataset.a}));
+document.querySelectorAll('[data-z]').forEach(b=>b.onclick=()=>{for(const p of plan)if(p[b.dataset.z])p.dauer=p[b.dataset.z];geaendert=true;akey='';editor()});
+const vonvorn=async()=>(S.zustand==='sicher'||!!await tu('stopp'))&&!!await tu('neu');
+function neustart(){if(S.simulation&&S.zustand==='sicher')return vonvorn();dialog('Show neu starten?',S.simulation?'Der Ablauf stoppt und beginnt wieder bei der ersten Batterie.':'Sichert die Anlage und gibt alle Kanäle wieder frei. Nur wenn neue Batterien angeschlossen sind.',[],'Neu starten',vonvorn)}
+$('neu').onclick=neustart;
+$('lampe').onclick=()=>dialog('Lampentest','Alle '+S.kanaele+' Relais schalten nacheinander.',[haken('Es ist kein einziger Zünder angeschlossen')],'Test starten',async()=>!!await tu('lampentest'),'gefahr');
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>document.querySelectorAll('nav button').forEach(x=>{const a=x===b;x.setAttribute('aria-selected',a);$(x.dataset.t).hidden=!a}));
+async function frag(){try{const r=await hol('/api/status',null,1500);if(r.code===200){S=r.j;ok=Date.now();male();if(!S.ich&&!S.pin&&S.frei&&!auto&&['sicher','fehler'].includes(S.zustand)){auto=true;holToken({}).finally(()=>auto=false)}}}catch(e){}$('funk').hidden=Date.now()-ok<2000}
+(async()=>{try{bat=(await hol('/batterien.json',null,9000)).j}catch(e){}for(;;){await frag();await new Promise(r=>setTimeout(r,400))}})();
+</script></body></html>
