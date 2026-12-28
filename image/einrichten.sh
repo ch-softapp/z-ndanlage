@@ -26,6 +26,7 @@ apt-get clean; rm -rf /var/lib/apt/lists/* /usr/sbin/policy-rc.d /tmp/zuendpult
 systemctl is-enabled zuendpult zuendpult-netz NetworkManager
 test "$(readlink /etc/systemd/system/ModemManager.service)" = /dev/null
 id -nG zuendpult | grep -w dialout | grep -w gpio
+if grep -r interface-name /etc/NetworkManager/system-connections; then exit 1; fi     # nicht an einen Namen gebunden
 grep -q 192.168.50.1 /etc/NetworkManager/system-connections/zp-kabel.nmconnection
 test "$(stat -c %a /etc/NetworkManager/system-connections/zp-kabel.nmconnection)" = 600
 python3 -c 'import serial, serial.tools.list_ports'

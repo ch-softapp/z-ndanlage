@@ -13,7 +13,7 @@ if [ "${1:-}" = "--aus" ]; then
   echo "Kabel-Einstellungen entfernt, gilt nach einem Neustart."; exit 0
 fi
 DEV=""
-if [ "${1:-}" = "--image" ]; then DEV=eth0; else
+if [ "${1:-}" = "--image" ]; then DEV='*'; else   # jeder Kabelanschluss, egal wie er heisst
 for d in /sys/class/net/e*; do [ -e "$d/device" ] && DEV=$(basename "$d") && break; done
 fi
 [ -n "$DEV" ] || { echo "Kein Netzwerkanschluss gefunden"; exit 1; }
