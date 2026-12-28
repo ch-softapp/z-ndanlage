@@ -24,7 +24,7 @@ jobs:
         run: sudo python3 image/testen.py
       - name: Verpacken
         run: |
-          sudo chown -R "$USER" out && cd out
+          sudo chown -R "$(id -u):$(id -g)" out && cd out
           xz -T0 -6 -k Zuendpult.img
           sha256sum Zuendpult.img.xz > Zuendpult.img.xz.sha256
           ls -lh
