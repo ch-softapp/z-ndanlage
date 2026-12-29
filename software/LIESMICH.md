@@ -46,7 +46,8 @@ Je 1 Wechsler, Freilaufdiode, möglichst Goldkontakt. Pi ausgeschaltet, alles sp
 | Kontakt 14 | über 1 kOhm an Pi Pin 11 (GPIO17) | über 1 kOhm an Pi Pin 13 (GPIO27) |
 
 - Einschalten unter Technik, jede Meldung einzeln. Vorher sind sie aus und stören nicht.
-- Fehlt eine Spannung, lässt sich nicht scharf schalten. Fällt sie weg, schaltet das Pult alle Relais ab und geht auf „Gesichert“. Danach neu scharf schalten, der Ablauf macht bei der nächsten offenen Batterie weiter.
+- **Reine Anzeige.** Fehlt eine Spannung, steht das oben. Scharfschalten und Show laufen trotzdem weiter.
+- Schlüssel oder Not-Aus halten den Ablauf deshalb nicht an: Er zählt weiter, und übersprungene Batterien gelten als gezündet. Zum Anhalten zusätzlich STOPP oder Pause drücken.
 - **„Zündspannung nicht gemeldet“ ist keine Freigabe zum Hingehen.** Bei Drahtbruch, defekter Spule oder Sicherung steht das auch da, obwohl 24 V anliegen. Vorher immer Schlüssel abziehen.
 
 ## Prüfen, bevor je ein Zünder dran kommt
@@ -71,6 +72,9 @@ Je 1 Wechsler, Freilaufdiode, möglichst Goldkontakt. Pi ausgeschaltet, alles sp
 - **Fällt eine Platine aus, läuft die Show mit der anderen weiter.** Ist gerade ein Kanal der fehlenden dran, wartet das Pult 3 Sekunden auf sie, stellt ihn dann ans Ende und macht mit der nächsten Batterie weiter. Ist sie wieder da, wird er am Ende von selbst nachgeholt. Fehlt sie dann noch länger als 30 Sekunden, endet die Show, und die offenen Kanäle werden genannt. Sind alle Platinen so lange weg, ist Pause.
 - Fällt eine Platine mitten im Zündimpuls aus, kann das Relais anbleiben. STOPP erreicht sie dann nicht, nur Schlüssel oder Not-Aus. Das Pult warnt davor.
 - „8er online“ heißt: Sie antwortet über USB. Ob ihre 12 V da sind, zeigt nur die Meldung der Steuerspannung oder der Lampentest.
+
+- **Rückmeldung aus** (unter Technik): Das Pult liest die Relais nicht mehr zurück. Nur nehmen, wenn die Platinen schalten, aber trotzdem als offline oder fehlerhaft angezeigt werden. Relaisfehler sieht das Pult dann nicht.
+- Übernimmt ein anderes Gerät die Bedienung, läuft die Show weiter.
 
 ## Neu starten
 Erscheint auf der Show-Seite, sobald etwas gezündet wurde (gesichert, scharf oder in Pause). Sichert die Anlage und gibt alle Kanäle frei. Danach neu scharf schalten. Bei echter Platine nur mit neuen Batterien.

@@ -35,7 +35,7 @@ AmbientCapabilities=CAP_NET_BIND_SERVICE
 ExecStart=/usr/bin/python3 /opt/zuendpult/zuendpult.py --daten /var/lib/zuendpult
 # Stuerzt die Software ab oder haengt sie, schaltet das hier alle Relais aus
 ExecStopPost=/usr/bin/python3 /opt/zuendpult/zuendpult.py --daten /var/lib/zuendpult --alles-aus
-WatchdogSec=4
+WatchdogSec=12
 WatchdogSignal=SIGKILL
 Restart=always
 RestartSec=1

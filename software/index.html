@@ -70,7 +70,7 @@ h2{font-size:18px;margin:20px 0 8px}
 <div class="reihe"><button id="dazu">Batterie hinzufügen</button><button id="sichern" class="haupt">Plan speichern</button></div></section>
 <section id="technik" hidden><h2>Einstellungen</h2><div class="feld" style="grid-template-columns:1fr 1fr">
 <label>Betrieb<select id="c_sim"><option value="1">Simulation</option><option value="0">Echte Platine</option></select></label>
-<label>Platinen<select id="c_pl"><option value="16+8">16er + 8er</option><option value="16">nur 16er</option><option value="8">nur 8er</option></select></label><label>Meldung Zündspannung (GPIO17)<select id="c_24"><option value="">aus</option><option value="1">an</option></select></label><label>Meldung Steuerspannung (GPIO27)<select id="c_12"><option value="">aus</option><option value="1">an</option></select></label><label>Zündimpuls (s)<input id="c_impuls" inputmode="decimal"></label><label>Vorlauf (s), 0 = sofort<input id="c_vorlauf" inputmode="decimal"></label>
+<label>Platinen<select id="c_pl"><option value="16+8">16er + 8er</option><option value="16">nur 16er</option><option value="8">nur 8er</option></select></label><label>Rückmeldung der Platinen<select id="c_rue"><option value="1">an</option><option value="">aus</option></select></label><label>Meldung Zündspannung (GPIO17)<select id="c_24"><option value="">aus</option><option value="1">an</option></select></label><label>Meldung Steuerspannung (GPIO27)<select id="c_12"><option value="">aus</option><option value="1">an</option></select></label><label>Zündimpuls (s)<input id="c_impuls" inputmode="decimal"></label><label>Vorlauf (s), 0 = sofort<input id="c_vorlauf" inputmode="decimal"></label>
 <label>Baudrate<input id="c_baud" inputmode="numeric"></label><label>Schnittstelle 16er<input id="c_port" autocapitalize="off"></label></div>
 <div class="reihe"><button id="c_ok" class="haupt">Übernehmen</button><button id="neu">Neu geladen: alle Kanäle freigeben</button></div>
 <h2>Lampentest</h2><p class="hin">Schaltet alle Kanäle nacheinander je eine halbe Sekunde. Nur mit Lämpchen, nie mit angeschlossenen Zündern.</p><button id="lampe">Lampentest starten</button>
@@ -98,7 +98,7 @@ function zu(){$('dlg').hidden=true}
 const haken=t=>E('label',{className:'haken'},E('input',{type:'checkbox',required:true}),t);
 const pin=()=>E('input',{type:'password',inputMode:'numeric',autocomplete:'off',required:true,'aria-label':'PIN',placeholder:'PIN'});
 async function holToken(d){const r=await tu('anmelden',d);if(!r)return false;tok=r.token;try{sessionStorage.setItem('zp',tok)}catch(e){}frag();return true}
-function anmelden(){if(!S.pin&&S.frei)return holToken({});const p=S.pin?pin():'';dialog('Bedienung übernehmen','Nur ein Gerät bedient das Zündpult. Läuft gerade ein Ablauf, geht er dabei in Pause.',[p],'Anmelden',()=>holToken({pin:p.value}))}
+function anmelden(){if(!S.pin&&S.frei)return holToken({});const p=S.pin?pin():'';dialog('Bedienung übernehmen','Nur ein Gerät bedient das Zündpult. Ein laufender Ablauf läuft weiter.',[p],'Anmelden',()=>holToken({pin:p.value}))}
 function scharf(){const p=S.pin?pin():'';dialog('Scharf schalten',S.platinen.filter(p=>p[1]===false).map(p=>p[0]+' ist offline, Kanal '+p[3]+' bis '+p[4]+' zünden erst, wenn sie wieder da ist. ').join('')+'Danach kann jeder Kanal zünden.',[haken('Niemand steht an den Batterien'),haken('Sicherheitsabstand passt für alle Zuschauer'),p],'Scharf schalten',async()=>!!await tu('scharf',{pin:p.value}),'gefahr')}
 const knopf=(t,f,c='',d=false)=>E('button',{textContent:t,onclick:f,className:c,disabled:d});
 // Der Knopf wechselt nach dem Zünden auf den nächsten Kanal: kurz sperren, damit ein Doppelklick nicht zwei zündet
@@ -108,13 +108,14 @@ const wann=(z,i)=>i===0?'als Erste':z.art==='weiter'?'wartet auf „Weiter“':z
 const sch=p=>p&&p.schuss?p.schuss+' Schuss':'';
 let akey='';
 function male(){const z=S.zustand,n=S.plan.find(p=>p.kanal===S.naechster),aktiv=z==='laeuft'||z==='pause',ab=S.platinen.filter(p=>p[1]===false),gibts=S.platinen.length>ab.length;
- $('zu').className=z;$('zt').textContent=NAMEN[z]||z;$('zm').textContent=S.meldung;$('sim').hidden=!S.simulation;$('span').replaceChildren(...S.platinen.map(([n,v,grund])=>E('i',{className:v?'an':v===false?'weg':'',title:grund||'',textContent:n+(v?' online':v===false?' offline':' simuliert')})),...S.spannungen.map(([n,v])=>E('i',{className:v?(n==='Zündspannung'?'heiss':'an'):'',textContent:n+(v?' an':v===false?' nicht gemeldet':': Meldung gestört')})));const o24=S.spannungen.filter(x=>!x[1]).map(x=>x[0]).concat(gibts?[]:['eine Platine']).join(' und ');
+ $('zu').className=z;$('zt').textContent=NAMEN[z]||z;$('zm').textContent=S.meldung;$('sim').hidden=!S.simulation;$('span').replaceChildren(...S.platinen.map(([n,v,grund])=>E('i',{className:v?'an':v===false?'weg':'',title:grund||'',textContent:n+(v?' online':v===false?' offline':' simuliert')})),...S.spannungen.map(([n,v])=>E('i',{className:v?(n==='Zündspannung'?'heiss':'an'):['scharf','laeuft','pause','test'].includes(z)?'weg':'',textContent:n+(v?' an':v===false?' nicht gemeldet':': Meldung gestört')})));const o24=gibts?'':'eine Platine';
  const rest=(aktiv?[...S.folge.map(k=>S.plan.find(p=>p.kanal===k)).filter(Boolean),...S.plan.filter(p=>!S.folge.includes(p.kanal))]:S.plan).filter(p=>!S.gezuendet.includes(p.kanal)),offen=rest.length,hb=!S.automatik,hn=rest[0],su=rest.reduce((a,p)=>a+(p.schuss||0),0);
  const vs=S.versagt||[],wl=[];
  for(const k of vs)wl.push(['Kanal '+k+' hat nicht geschaltet',(z==='laeuft'?'Die Show läuft weiter, am Ende kommt ein zweiter Versuch. ':'')+'Nicht hingehen. Die Batterie gilt weiter als scharf, bis der Schlüssel abgezogen ist.']);
  if(S.klemmt.length)wl.push(['Kanal '+S.klemmt.join(', ')+' lässt sich nicht abschalten','Steht weiter unter Spannung. Die Show läuft weiter, danach zuerst Schlüssel abziehen.']);
  if(S.haengt.length)wl.push(['Kanal '+S.haengt.join(', ')+' kann noch unter Spannung stehen','Die Platine fiel mitten im Zündimpuls aus. STOPP erreicht sie nicht, nur Schlüssel oder Not-Aus.']);
  for(const [n,,g,v,b] of ab)wl.push([n+' offline: '+(g||'keine Antwort'),'Kanal '+v+' bis '+b+' zünden gerade nicht. Das Pult verbindet sie von selbst wieder'+(gibts?', die andere Platine läuft weiter.':'.')]);
+ if(['scharf','laeuft','pause','test'].includes(z))for(const [n,v,u] of S.spannungen)if(!v)wl.push([n+(v===false?' fehlt':': Meldung gestört'),'Nur ein Hinweis, das Pult läuft weiter. Prüfen: '+u+'. Keine Freigabe zum Hingehen.']);
  $('versagt').hidden=!wl.length;$('versagt').replaceChildren(...wl.map(([a,b])=>E('div',{textContent:a},E('small',{textContent:b}))));
  document.querySelectorAll('#art button').forEach(b=>{b.setAttribute('aria-pressed',!!b.dataset.a===S.automatik);b.disabled=!S.ich||!(z==='sicher'||z==='scharf')});
  // Groß steht immer die zuletzt gezündete Batterie, die noch brennt, mit ihrer Restzeit
@@ -137,7 +138,7 @@ function male(){const z=S.zustand,n=S.plan.find(p=>p.kanal===S.naechster),aktiv=
  const danach=rest;$('fh').textContent=S.gezuendet.length?'Danach':'Reihenfolge';$('fh').hidden=!danach.length;
  $('folge').replaceChildren(...danach.map(p=>E('li',{className:'e'},E('b',{textContent:p.kanal+'  '+p.name}),E('div',{className:'hin',textContent:[hb?'':wann(p,S.plan.indexOf(p)),info(p)].filter(Boolean).join(' · ')}))));
  $('log').replaceChildren(...S.log.slice().reverse().map(l=>E('li',{textContent:l[0]+'  '+l[1]})));
- if(S.cfg&&!cfgDa){cfgDa=true;const c=S.cfg;$('c_sim').value=c.simulation?'1':'0';$('c_pl').value=c.platinen;$('c_24').value=c.meldung24?'1':'';$('c_12').value=c.meldung12?'1':'';$('c_impuls').value=c.impuls;$('c_vorlauf').value=c.vorlauf;$('c_baud').value=c.baud;$('c_port').value=c.schnittstelle}
+ if(S.cfg&&!cfgDa){cfgDa=true;const c=S.cfg;$('c_sim').value=c.simulation?'1':'0';$('c_pl').value=c.platinen;$('c_rue').value=c.rueckmeldung?'1':'';$('c_24').value=c.meldung24?'1':'';$('c_12').value=c.meldung12?'1':'';$('c_impuls').value=c.impuls;$('c_vorlauf').value=c.vorlauf;$('c_baud').value=c.baud;$('c_port').value=c.schnittstelle}
  const frei=S.ich&&z==='sicher';$('neu').disabled=!frei;$('c_ok').disabled=!(S.ich&&(frei||z==='fehler'));$('lampe').disabled=!(S.ich&&z==='scharf');$('sichern').disabled=!frei;for(const i of ['p_wahl','p_neu','p_kopie','p_lad'])$(i).disabled=!frei;$('p_weg').disabled=!frei||!planAlt;$('p_sich').disabled=!plan||!plan.length;$('p_alle').disabled=!S.ich||!S.plaene.length;
  $('planhin').textContent=!S.ich?'Zum Speichern erst die Bedienung übernehmen.':frei?'Laufzeiten sind Richtwerte. Trag eigene Messungen ein, wenn du welche hast.':'Speichern geht nur im gesicherten Zustand.';
  if(!geaendert&&(JSON.stringify(plan)!==JSON.stringify(S.plan)||planAlt!==(S.planname||null))){plan=structuredClone(S.plan);planAlt=S.planname||null;$('p_name').value=S.planname;editor()}
@@ -188,7 +189,7 @@ $('p_druck').onclick=async()=>{if(S.zustand!=='sicher')return melde('Drucken geh
 $('p_lad').onclick=()=>verwerfen(async()=>{$('p_datei').value='';$('p_datei').click()});
 $('p_datei').onchange=async function(){const f=this.files[0];if(!f)return;let j;try{j=JSON.parse(await f.text())}catch(e){}if(!j||j.zuendpult!==1)return melde('Das ist keine Plan-Datei vom Zündpult.');
  const r=await tu('plaene_laden',{plaene:j.plaene});if(r){geaendert=false;await frag();hinweis(r.namen.length===1?'Geladen: '+r.namen[0]:r.namen.length+' Pläne geladen')}};
-$('c_ok').onclick=async()=>{if(await tu('einstellungen',{platinen:$('c_pl').value,meldung24:!!$('c_24').value,meldung12:!!$('c_12').value,simulation:$('c_sim').value==='1',impuls:num($('c_impuls').value),vorlauf:num($('c_vorlauf').value),baud:num($('c_baud').value),schnittstelle:$('c_port').value}))cfgDa=false};
+$('c_ok').onclick=async()=>{if(await tu('einstellungen',{platinen:$('c_pl').value,rueckmeldung:!!$('c_rue').value,meldung24:!!$('c_24').value,meldung12:!!$('c_12').value,simulation:$('c_sim').value==='1',impuls:num($('c_impuls').value),vorlauf:num($('c_vorlauf').value),baud:num($('c_baud').value),schnittstelle:$('c_port').value}))cfgDa=false};
 document.querySelectorAll('#art button').forEach(b=>b.onclick=()=>tu('modus',{automatik:!!b.dataset.a}));
 document.querySelectorAll('[data-z]').forEach(b=>b.onclick=()=>{for(const p of plan)if(p[b.dataset.z])p.dauer=p[b.dataset.z];geaendert=true;akey='';editor()});
 const vonvorn=async()=>(S.zustand==='sicher'||!!await tu('stopp'))&&!!await tu('neu');
@@ -197,5 +198,8 @@ $('neu').onclick=neustart;
 $('lampe').onclick=()=>dialog('Lampentest','Alle '+S.kanaele+' Relais schalten nacheinander.',[haken('Es ist kein einziger Zünder angeschlossen')],'Test starten',async()=>!!await tu('lampentest'),'gefahr');
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>document.querySelectorAll('nav button').forEach(x=>{const a=x===b;x.setAttribute('aria-selected',a);$(x.dataset.t).hidden=!a}));
 async function frag(){try{const r=await hol('/api/status',null,1500);if(r.code===200){S=r.j;ok=Date.now();male();if(!S.ich&&!S.pin&&S.frei&&!auto&&['sicher','fehler'].includes(S.zustand)){auto=true;holToken({}).finally(()=>auto=false)}}}catch(e){}$('funk').hidden=Date.now()-ok<2000}
-(async()=>{try{bat=(await hol('/batterien.json',null,9000)).j}catch(e){}for(;;){await frag();await new Promise(r=>setTimeout(r,400))}})();
+(async()=>{try{bat=(await hol('/batterien.json',null,9000)).j}catch(e){}
+ // Takt aus einem Worker: Zeitgeber der Seite bremst der Browser im Hintergrund-Tab bis auf 1 pro Minute
+ let dran=false;const takt=async()=>{if(dran)return;dran=true;try{await frag()}finally{dran=false}};
+ try{const w=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),400)'],{type:'text/javascript'})));w.onmessage=takt;w.onerror=()=>setInterval(takt,400)}catch(e){setInterval(takt,400)}takt()})();
 </script></body></html>

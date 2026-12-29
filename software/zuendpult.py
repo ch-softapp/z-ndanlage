@@ -15,7 +15,7 @@ SHOW = ("scharf", "laeuft", "pause", "test")
 PLATINEN = {"16+8": 24, "16": 16, "8": 8}      # Bestueckung -> Kanalzahl
 STANDARD = {"pin": "",      # leer = ohne PIN, Bedienung laeuft nur ueber das Kabel
             "port": 80, "simulation": True, "schnittstelle": "auto", "baud": 9600,
-            "impuls": 3.0, "vorlauf": 0.0, "automatik": True, "platinen": "16+8", "meldung24": False, "meldung12": False, "funkstille": 3.0, "nachsicht": 30.0, "auto_sicher": 600}
+            "impuls": 3.0, "vorlauf": 0.0, "automatik": True, "platinen": "16+8", "meldung24": False, "meldung12": False, "funkstille": 3.0, "nachsicht": 30.0, "rueckmeldung": True}
 
 
 # ---------------------------------------------------------------- Relaisplatine
@@ -78,8 +78,9 @@ class Simulation:
 
 
 class Platine:
-    def __init__(self, port, baud):
+    def __init__(self, port, baud, rueck=True):
         import serial
+        self.rueck, self.soll = rueck, set()
         if port == "auto":
             from serial.tools import list_ports
             p = [x.device for x in list_ports.comports() if x.vid]
@@ -93,19 +94,20 @@ class Platine:
 
     def _senden(self, b):
         self.s.reset_input_buffer()
-        self.s.write(b)
-        self.s.flush()
+        self.s.write(b)                         # kein flush(): haengt bei gestoertem USB ohne Zeitgrenze
         return self.s.read_until(b"\n")
 
     def kanal(self, k, ein):
+        (self.soll.add if ein else self.soll.discard)(k)
         self._senden(bef_kanal(k, ein))
         if (k, bool(ein)) in TABELLE:
             self._senden(TABELLE[k, bool(ein)])
 
     def alle_aus(self):
+        self.soll.clear()
         self._senden(ALLE_AUS)
         try:
-            rest = self.eingeschaltet()
+            rest = self.eingeschaltet() if self.rueck else {0}
         except OSError:
             rest = {0}
         if rest:                                # Sammelbefehl nicht verstanden: Fassung vom Haendler, dann einzeln
@@ -114,6 +116,9 @@ class Platine:
                 self.kanal(k, False)
 
     def eingeschaltet(self):
+        if not self.rueck:                      # nur schauen, ob das USB-Geraet noch da ist
+            self.s.in_waiting
+            return set(self.soll)
         for _ in range(3):
             d = lies_status(self._senden(STATUS))
             if d is not None:
@@ -131,7 +136,8 @@ class KleinePlatine:
     """8er-Platine vom Typ USBRelay8 (USB 16c0:05df), angesprochen ueber /dev/hidraw."""
     name = "USB"
 
-    def __init__(self):
+    def __init__(self, rueck=True):
+        self.rueck, self.soll = rueck, set()
         t = []
         for u in glob.glob("/sys/class/hidraw/*/device/uevent"):
             with open(u) as f:
@@ -140,6 +146,7 @@ class KleinePlatine:
                 t.append("/dev/" + u.split("/")[4])
         if len(t) != 1:
             raise OSError("nicht gefunden, USB-Kabel prüfen" if not t else "mehr als eine gefunden")
+        self.pfad = t[0]
         self.fd = os.open(t[0], os.O_RDWR)
 
     def _befehl(self, a, b=0):
@@ -152,21 +159,26 @@ class KleinePlatine:
         return b[7]                                                             # Bit 0 = Relais 1
 
     def kanal(self, k, ein):
+        (self.soll.add if ein else self.soll.discard)(k)
         self._befehl(0xFF if ein else 0xFD, k)
 
     def alle_aus(self):
+        self.soll.clear()
         self._befehl(0xFC)
-        if self._zustand():                     # falls die Firmware „alle aus“ nicht kennt
+        if not self.rueck or self._zustand():                     # falls die Firmware „alle aus“ nicht kennt
             for k in range(1, 9):
                 self._befehl(0xFD, k)
 
     def eingeschaltet(self):
+        if not self.rueck:
+            os.stat(self.pfad)
+            return set(self.soll)
         z = self._zustand()
         return {b + 1 for b in range(8) if z >> b & 1}
 
     def alles_aus_gemeldet(self):
         for _ in range(3):
-            if not self._zustand():
+            if not self.eingeschaltet():
                 return True
             time.sleep(0.02)
         return False
@@ -197,9 +209,9 @@ class Verbund:
         self.plaetze = []
         if "16" in art:
             self.plaetze.append(Steckplatz("16er", 0, 16, Simulation if sim else
-                                           lambda: Platine(cfg["schnittstelle"], cfg["baud"])))
+                                           lambda: Platine(cfg["schnittstelle"], cfg["baud"], cfg["rueckmeldung"])))
         if "8" in art:
-            self.plaetze.append(Steckplatz("8er", PLATINEN[art] - 8, 8, Simulation if sim else lambda: KleinePlatine()))
+            self.plaetze.append(Steckplatz("8er", PLATINEN[art] - 8, 8, Simulation if sim else lambda: KleinePlatine(cfg["rueckmeldung"])))
         self.suche()
 
     def suche(self):
@@ -233,10 +245,13 @@ class Verbund:
 
     @staticmethod
     def _schliesse(p):
-        try:
-            p.zu()
-        except Exception:
-            pass
+        """Im Hintergrund: Schliessen kann bei gestoertem USB lange dauern, die Show wartet nicht darauf."""
+        def zu():
+            try:
+                p.zu()
+            except Exception:
+                pass
+        threading.Thread(target=zu, daemon=True).start()
 
     def platz(self, k):
         return next(s for s in self.plaetze if k in s.kanaele)
@@ -684,8 +699,8 @@ class Pult:
                 self._fehler(f"{e} – Schlüssel abziehen!" if not self.cfg["simulation"] else str(e))
 
     def _lies_spannungen(self, jetzt):
-        """Meldekontakte, 0,3 s entprellt. Nicht lesbar zaehlt wie nicht da."""
-        for m, (gpio, name, ursache) in SPANNUNGEN.items():
+        """Meldekontakte, 1 s entprellt. Reine Anzeige: haelt nie etwas an und sperrt nichts."""
+        for m, (gpio, name, _) in SPANNUNGEN.items():
             if not self.cfg[m]:
                 continue
             try:
@@ -700,11 +715,9 @@ class Pult:
                 self.wechsel[m] = None
             elif self.wechsel[m] is None or self.wechsel[m][0] != roh:
                 self.wechsel[m] = (roh, jetzt)
-            elif jetzt - self.wechsel[m][1] >= 0.3:
+            elif jetzt - self.wechsel[m][1] >= 1:
                 self.spannung[m], self.wechsel[m] = roh, None
                 self.notiz(f"{name} da" if roh else f"{name} nicht mehr gemeldet")
-            if not self.spannung[m] and self.zustand in ("pruefen", "scharf", "laeuft", "pause", "test"):
-                self._sichern(f"{name} weg: {ursache}")
 
     def _tick(self, jetzt):
         self._lies_spannungen(jetzt)
@@ -776,7 +789,8 @@ class Pult:
                 self.test_k += 1
                 if self.test_k > self.kanaele:
                     self._sichern("Lampentest fertig" + (", nicht geschaltet: Kanal " + ", ".join(map(str, self.test_fehl))
-                                                         if self.test_fehl else ", alle Relais gemeldet"))
+                                                         if self.test_fehl else ", alle Relais gemeldet" if self.cfg["rueckmeldung"]
+                                                         else ", ohne Rückmeldung: selbst kontrollieren"))
                 else:
                     try:
                         self._zuenden(self.test_k, jetzt, "Lampentest", merken=False)
@@ -789,11 +803,8 @@ class Pult:
                 self.faellig = None if faellig is None else max(faellig, jetzt + 2.0)
                 self._setze("laeuft")
                 self.notiz(f"Verbindung nach {jetzt - seit + self.cfg['funkstille']:.0f} s wieder da, Ablauf läuft weiter")
-        elif self.zustand in ("scharf", "pause"):
-            if jetzt - self.funk > 60:
-                self._sichern("60 Sekunden keine Verbindung")
-            elif jetzt - self.seit > self.cfg["auto_sicher"]:
-                self._sichern("Zu lange scharf ohne Bedienung")
+        elif self.zustand == "scharf" and jetzt - self.funk > 60:      # Pause bleibt Pause
+            self._sichern("60 Sekunden keine Verbindung")
 
     def schleife(self, ende):
         self.im_hintergrund = True
@@ -808,11 +819,8 @@ class Pult:
         if jetzt < self.sperre_bis:
             raise Abgelehnt("Zu viele falsche PINs, bitte 30 Sekunden warten")
         self._pin(d)
-        if self.zustand == "laeuft":
-            self._pausieren(jetzt, "Bedienung von anderem Gerät übernommen")
-        elif self.zustand == "test":
+        if self.zustand == "test":
             self._sichern("Bedienung von anderem Gerät übernommen")
-        self.abriss = None                    # neues Geraet: nicht von selbst weiter
         self.token, self.funk = secrets.token_hex(16), jetzt
         self.notiz("Bedienung angemeldet")
         return {"token": self.token}
@@ -851,10 +859,6 @@ class Pult:
             if jetzt < self.sperre_bis:
                 raise Abgelehnt("Zu viele falsche PINs, bitte 30 Sekunden warten")
             self._pin(d)
-            for m, (gpio, name, ursache) in SPANNUNGEN.items():
-                if self.cfg[m] and not self.spannung[m]:
-                    raise Abgelehnt(f"{name} fehlt. Bitte prüfen: {ursache}" if self.spannung[m] is False
-                                    else f"{name}: Meldung am GPIO{gpio} nicht lesbar")
             if not self.board.irgendwas_online():
                 raise Abgelehnt("Keine Platine online")
             self._setze("pruefen", "Prüfe Relais")
@@ -985,6 +989,7 @@ class Pult:
             if any(z["kanal"] > PLATINEN[pl] for z in self.plan):
                 raise Abgelehnt(f"Der Plan nutzt Kanäle über {PLATINEN[pl]}. Bitte zuerst den Plan ändern.")
             neu = {**self.cfg, "platinen": pl, **{m: bool(d.get(m, self.cfg[m])) for m in SPANNUNGEN}, "simulation": bool(d.get("simulation")),
+                   "rueckmeldung": bool(d.get("rueckmeldung", self.cfg["rueckmeldung"])),
                    "impuls": zahl(d.get("impuls"), 0.1, 5, "Zündimpuls"),
                    "vorlauf": zahl(d.get("vorlauf"), 0, 60, "Vorlauf"),
                    "schnittstelle": str(d.get("schnittstelle") or "auto")[:60],
@@ -1017,10 +1022,10 @@ class Pult:
              "haengt": sorted(k for ks in self.haengt.values() for k in ks),
              "naechster": self.folge[self.idx]["kanal"] if self.idx < len(self.folge) else None,
              "folge": [z["kanal"] for z in self.folge[self.idx:]],
-             "spannungen": [[n, self.spannung[m]] for m, (_, n, _) in SPANNUNGEN.items() if self.cfg[m]], "vorlauf": self.cfg["vorlauf"],
+             "spannungen": [[n, self.spannung[m], u] for m, (_, n, u) in SPANNUNGEN.items() if self.cfg[m]], "vorlauf": self.cfg["vorlauf"],
              "brennt": [[k, e - jetzt, max(0, s - jetzt)] for k, (s, e) in self.brennt.items() if e > jetzt]}
         if ich:
-            s["cfg"] = {k: self.cfg[k] for k in ("platinen", "meldung24", "meldung12", "simulation", "impuls", "vorlauf", "schnittstelle", "baud")}
+            s["cfg"] = {k: self.cfg[k] for k in ("platinen", "rueckmeldung", "meldung24", "meldung12", "simulation", "impuls", "vorlauf", "schnittstelle", "baud")}
         return s
 
     def ist_bediener(self, t):
