@@ -80,6 +80,10 @@ Erscheint auf der Show-Seite, sobald etwas gezündet wurde (gesichert, scharf od
 - „Plan als Datei sichern“ und „Alle sichern“ legen eine Datei auf den Laptop, „Datei laden“ holt sie zurück. Gleichnamige Pläne werden dabei nie überschrieben, der geladene bekommt dann eine Nummer.
 - Nach jeder größeren Änderung einmal „Alle sichern“, dann ist eine kaputte SD-Karte kein Problem.
 
+## Drucken
+- Unter „Plan“ auf „Drucken“: Zündplan als Liste zum Abhaken, Etiketten für die Batterien und für die Kabel 1 bis 24. Gedruckt wird am Laptop.
+- Etiketten: Avery Zweckform 3490 (70 x 36 mm, 24 je Bogen). Im Druckfenster 100 %, nicht „An Seite anpassen“. Erst auf Papier probieren.
+
 ## Startarten im Plan
 - **nach Ende**: Laufzeit der vorherigen Batterien abwarten, plus Abstand. Negativer Abstand überlappt.
 - **nach Start**: gleichzeitig mit der vorherigen, plus Abstand.

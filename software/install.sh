@@ -22,7 +22,7 @@ if [ -z "$IMAGE" ]; then
   systemctl stop ModemManager.service 2>/dev/null || true
   udevadm control --reload; udevadm trigger --subsystem-match=hidraw || true
 fi
-install -d /opt/zuendpult; install -m 644 zuendpult.py netz.py index.html batterien.json /opt/zuendpult/
+install -d /opt/zuendpult; install -m 644 zuendpult.py netz.py index.html drucken.html batterien.json /opt/zuendpult/
 install -d -o zuendpult -g zuendpult -m 700 /var/lib/zuendpult
 cat > /etc/systemd/system/zuendpult.service <<'U'
 [Unit]

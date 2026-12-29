@@ -1,0 +1,113 @@
+<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Zündpult Drucken</title>
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:#dfe4e9;color:#14181d;font:16px/1.4 system-ui,"Segoe UI",Arial,sans-serif}
+#leiste{background:#11151b;color:#edf1f5;padding:16px}#leiste>div{max-width:1000px;margin:auto}
+h1{font-size:22px;margin:0 0 12px}
+.reihe{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin-bottom:12px}
+label{font-size:14px;color:#a9b6c4;display:block}label select,label input{display:block;margin-top:3px}
+button,select,input,.knopf{font:inherit;color:#edf1f5;background:#1b222b;border:1px solid #46535f;border-radius:8px;padding:9px 12px;min-height:44px}
+input[type=number]{width:95px}
+button,.knopf{cursor:pointer}.haupt{background:#6cb2ff;color:#08131f;border-color:transparent;font-weight:650}
+.knopf input{position:absolute;opacity:0;width:1px;height:1px}.knopf:focus-within,button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #6cb2ff;outline-offset:2px}
+#info{margin:0;color:#c6d0da}#info.fehler{color:#ffc94d;font-weight:650}
+#blatt{padding:16px;overflow-x:auto}
+.seite{width:210mm;height:296.8mm;background:#fff;margin:0 auto 16px;position:relative;overflow:hidden;box-shadow:0 2px 12px #0003}
+.et{position:absolute;width:70mm;height:36mm;overflow:hidden;color:#000;outline:.2mm dashed #b9c2cb}
+.bat{padding:4mm 5mm 4mm 6mm;display:grid;grid-template-columns:24mm 1fr;column-gap:2mm;align-items:center}
+.bat .nr{font-size:52pt;font-weight:800;line-height:.9;text-align:center;letter-spacing:-.04em}
+.bat .na{hyphens:auto;font-size:12pt;font-weight:700;line-height:1.15;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.bat .kl{font-size:9pt;line-height:1.3;margin-top:1mm}
+.kab{display:grid;grid-template-columns:1fr 1fr;align-items:center;text-align:center}
+.kab>div{padding:3mm}.kab>div+div{border-left:.2mm dashed #888}.kab b{display:block;font-size:46pt;line-height:.95;font-weight:800}.kab span{font-size:9pt}
+.plan{padding:12mm 12mm 10mm}
+.plan h2{font-size:19pt;line-height:1.15;margin:0;overflow-wrap:anywhere}.plan p{margin:1.5mm 0 3mm;font-size:10.5pt}
+table{width:100%;border-collapse:collapse;font-size:10pt;table-layout:fixed}
+th{text-align:left;font-size:9pt;border-bottom:.5mm solid #000;padding:1mm 1.2mm;vertical-align:bottom}
+td{border-bottom:.2mm solid #888;padding:0 1.2mm;height:8.8mm;line-height:1.15}
+td.k{font-size:15pt;font-weight:800}td.r,th.r{text-align:right;font-variant-numeric:tabular-nums}td.c,th.c{text-align:center}
+td .n{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.ka{display:inline-block;width:5mm;height:5mm;border:.35mm solid #000;vertical-align:middle}
+@page{size:A4 portrait;margin:0}
+@media print{#leiste{display:none}body{background:#fff}#blatt{padding:0;overflow:visible}.seite{margin:0;box-shadow:none;break-after:page}.seite:last-child{break-after:auto}.et{outline:none}}
+</style></head><body>
+<div id="leiste"><div>
+<h1>Zündplan und Etiketten drucken</h1>
+<div class="reihe">
+<label class="knopf haupt">Plan-Datei laden<input type="file" id="datei" accept=".json,application/json"></label>
+<label id="l_plan" hidden>Plan<select id="plan"></select></label>
+<label>Inhalt<select id="was"><option value="plan">Zündplan (Liste)</option><option value="bat">Etiketten Batterien</option><option value="kab">Etiketten Kabel 1 bis 24</option></select></label>
+<label>Platinen<select id="pl"><option value="24">16er und 8er</option><option value="16">nur 16er</option><option value="8">nur 8er</option></select></label>
+<label class="eti">Reihenfolge<select id="ord"><option value="k">nach Kanal</option><option value="z">nach Zündfolge</option></select></label>
+<button id="druck" class="haupt">Drucken</button>
+</div>
+<div class="reihe eti">
+<label>Erstes freies Etikett<input type="number" id="ab" min="1" max="24" value="1"></label>
+<label>nach rechts (mm)<input type="number" id="dx" min="-5" max="5" step="0.5" value="0"></label>
+<label>nach unten (mm)<input type="number" id="dy" min="-5" max="5" step="0.5" value="0"></label>
+</div>
+<p id="info"></p>
+</div></div>
+<div id="blatt"></div>
+<script>
+'use strict';
+const $=i=>document.getElementById(i),E=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e};
+const BSP={'Beispiel':[['Bunter Hund',25,18],['Chaos Kometen',49,23],['Blütenpracht',25,31],['80er Party',80,35]].map((b,i)=>({kanal:[1,2,17,3][i],name:b[0],schuss:b[1],dauer:b[2],art:i===2?'mit':'nach',abstand:0,lunte:0}))};
+let plaene=BSP,bsp=true,fehler='',stand='';
+const AM_PI=location.protocol!=='file:',UEBERGABE='zuendpult-uebergabe';
+const Z=(v,s)=>Number.isFinite(+v)?+v:s;
+const mm=s=>{s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+const ort=k=>{const p=$('pl').value;return p==='8'?'8er · K'+k:k>16?'8er · K'+(k-16):'16er · Relais '+k};
+// gleiche Rechnung wie im Zündpult: Zündmoment = geplanter erster Schuss minus Zündschnurzeit
+function rechne(roh){let f=0,st=0,en=0,w=0,basis=0;return{zeilen:roh.map((p,i)=>{const l=Z(p.lunte,0),a=Z(p.abstand,0);
+  if(i){f=Math.max(f,p.art==='mit'?st+a-l:p.art==='weiter'?en:en+a-l);if(p.art==='weiter'){w++;basis=f}}
+  st=f+l;en=Math.max(en,st+Z(p.dauer,0));
+  return{nr:i+1,kanal:Math.trunc(Z(p.kanal,0)),name:String(p.name||'Kanal '+p.kanal),schuss:Z(p.schuss,0),dauer:Z(p.dauer,0),
+   zeit:i&&p.art==='weiter'?'auf „Weiter“':w?'W'+w+' + '+mm(f-basis):mm(f),w:i&&p.art==='weiter'?w:0}}),ende:en,w}}
+function male(){
+ const was=$('was').value,max=+$('pl').value,name=$('plan').value||Object.keys(plaene)[0],r=rechne(plaene[name]||[]),b=$('blatt');b.replaceChildren();
+ for(const e of document.querySelectorAll('.eti'))e.hidden=was==='plan';
+ $('ord').parentElement.hidden=was!=='bat';
+ const falsch=r.zeilen.filter(z=>z.kanal<1||z.kanal>max);let n=0;
+ if(was==='plan'){
+  const s=E('section','seite plan');s.append(E('h2','',name));
+  const su=r.zeilen.reduce((a,z)=>a+z.schuss,0);
+  s.append(E('p','',r.zeilen.length+' Batterien · '+(su?su+' Schuss · ':'')+'Gesamtlaufzeit '+mm(r.ende)+' min'+(r.w?' ohne Wartezeit bei „Weiter“':'')+' · gedruckt '+new Date().toLocaleDateString('de-DE')));
+  const t=E('table'),cg=E('colgroup');for(const x of[8,14,31,0,14,25,16,20,18]){const c=E('col');if(x)c.style.width=x+'mm';cg.append(c)}
+  const h=E('tr');[['Nr.',''],['Kanal',''],['Platine',''],['Batterie',''],['Schuss','r'],['Zünden','r'],['Dauer','r'],['ange-schlossen','c'],['geprüft','c']].forEach(([x,c])=>h.append(E('th',c,x)));
+  const th=E('thead');th.append(h);const tb=E('tbody');
+  for(const z of r.zeilen){const tr=E('tr'),na=E('td');na.append(E('span','n',z.name));
+   tr.append(E('td','',z.nr),E('td','k',z.kanal),E('td','',ort(z.kanal)),na,E('td','r',z.schuss||''),E('td','r',z.zeit+(z.w?' W'+z.w:'')),E('td','r',Math.round(z.dauer)+' s'));
+   for(let i=0;i<2;i++){const c=E('td','c');c.append(E('span','ka'));tr.append(c)}tb.append(tr)}
+  t.append(cg,th,tb);s.append(t);
+  const f=E('p','','Anschließen nur mit abgezogenem Schlüssel. Zünden = Zeit ab Start'+(r.w?', „W1 + 0:20“ = 20 s nach dem ersten „Weiter“.':'.'));f.style.marginTop='3mm';s.append(f);b.append(s);n=r.zeilen.length;
+ }else{
+  let L;if(was==='bat'){L=r.zeilen.slice();if($('ord').value==='k')L.sort((a,c)=>a.kanal-c.kanal);
+   L=L.map(z=>{const e=E('div','et bat'),d=E('div');d.append(E('div','na',z.name),E('div','kl',ort(z.kanal)),E('div','kl','Nr. '+z.nr+(z.schuss?' · '+z.schuss+' Schuss':'')));e.append(E('div','nr',z.kanal),d);return e});
+  }else L=Array.from({length:max},(_,i)=>{const e=E('div','et kab');for(let j=0;j<2;j++){const d=E('div');d.append(E('b','',i+1),E('span','',ort(i+1)));e.append(d)}return e});
+  const g=(i,a,o)=>Math.min(o,Math.max(a,Z($(i).value,0))),ab=Math.trunc(g('ab',1,24))-1,dx=g('dx',-5,5),dy=g('dy',-5,5);let s;
+  L.forEach((e,i)=>{const p=(i+ab)%24;if(!s||p===0){s=E('section','seite');b.append(s)}
+   e.style.left=p%3*70+dx+'mm';e.style.top=4.5+Math.floor(p/3)*36+dy+'mm';s.append(e)});n=L.length;
+ }
+ const i=$('info');i.className=fehler||falsch.length?'fehler':'';
+ i.textContent=fehler||(falsch.length&&was!=='kab'?'Achtung: Kanal '+falsch.map(z=>z.kanal).join(', ')+' gibt es bei dieser Platinen-Auswahl nicht.':
+  (was==='kab'?'':bsp?(AM_PI?'Das ist ein Beispiel. Öffne die Seite im Zündpult über Plan > „Drucken“. ':'Das ist ein Beispiel. Lade deine Datei aus dem Zündpult: Plan > „Plan als Datei sichern“. '):stand?'Plan aus dem Zündpult, Stand '+stand+' Uhr. Nach Änderungen dort wieder auf „Drucken“. ':'')+
+  (was==='plan'?'Normales A4-Papier.':'Bogen Avery Zweckform 3490 (70 × 36 mm). Im Druckfenster: A4, Skalierung 100 %, Ränder „Standard“ oder „Keine“. Erst auf normales Papier drucken und gegen den Bogen halten.'));
+ if(!fehler&&!(falsch.length&&was!=='kab'))i.className='';
+ $('druck').disabled=!n;
+}
+function waehle(p){plaene=p;const s=$('plan');s.replaceChildren();for(const k of Object.keys(p)){const o=E('option','',k);o.value=k;s.append(o)}$('l_plan').hidden=Object.keys(p).length<2}
+// Datei vom Zündpult: {zuendpult:1, plaene:[{name, plan:[...]}, ...]}
+function lies(j){const l=j&&j.zuendpult===1&&j.plaene;if(!Array.isArray(l)||!l.length)return null;const p={};
+ for(const x of l){if(!x||!Array.isArray(x.plan)||!x.plan.every(z=>z&&typeof z==='object'))return null;let n=String(x.name||'ohne Namen'),i=2;while(Object.hasOwn(p,n))n=x.name+' ('+i+++')';p[n]=x.plan}return p}
+function vomPult(){let j;try{j=JSON.parse(localStorage.getItem(UEBERGABE)||'null')}catch(e){}const p=lies(j);if(!p)return;
+ bsp=false;fehler='';stand=String(j.stand||'');waehle(p);if(Object.hasOwn(p,j.aktuell))$('plan').value=j.aktuell;if(['24','16','8'].includes(j.platinen))$('pl').value=j.platinen;male()}
+$('datei').onchange=async function(){const f=this.files[0];this.value='';if(!f)return;let j;try{j=JSON.parse(await f.text())}catch(e){}
+ const p=lies(j);fehler='';stand='';
+ if(!p)fehler='Das ist keine Plan-Datei vom Zündpult. Angezeigt wird weiter der vorherige Stand.';
+ else{bsp=false;waehle(p)}male()};
+const M='zuendpult-druck';try{const g=JSON.parse(localStorage.getItem(M)||'{}');for(const k of['pl','dx','dy'])if(g[k]!==undefined)$(k).value=g[k]}catch(e){}
+for(const k of['plan','was','pl','ord','ab','dx','dy'])$(k).oninput=()=>{fehler='';male();try{localStorage.setItem(M,JSON.stringify({pl:$('pl').value,dx:$('dx').value,dy:$('dy').value}))}catch(e){}};
+$('druck').onclick=()=>window.print();
+waehle(BSP);male();if(AM_PI){vomPult();addEventListener('storage',e=>{if(e.key===UEBERGABE)vomPult()})}
+</script></body></html>

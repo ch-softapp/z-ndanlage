@@ -102,6 +102,8 @@ def teil1(platine):
     assert s["simulation"] and s["kanaele"] == 24
     with urllib.request.urlopen(p.adresse + "/", timeout=30) as a:
         assert "Zündpult" in a.read().decode()
+    with urllib.request.urlopen(p.adresse + "/drucken", timeout=30) as a:
+        assert "3490" in a.read().decode()
     p.token = p.ruf("anmelden", {})["token"]
     p.ruf("plan", {"name": "Test", "plan": [dict(kanal=k, name=f"B{k}", art="nach", dauer=3) for k in (1, 2, 20)]})
     p.ruf("scharf", {})

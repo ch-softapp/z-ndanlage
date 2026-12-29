@@ -1035,7 +1035,8 @@ def macher(pult):
                 with pult.lock:
                     s = pult.status(self.headers.get("X-Token"))
                 return self._aus(200, s)
-            dateien = {"/": ("index.html", "text/html"), "/batterien.json": ("batterien.json", "application/json")}
+            dateien = {"/": ("index.html", "text/html"), "/batterien.json": ("batterien.json", "application/json"),
+                       "/drucken": ("drucken.html", "text/html")}
             if p not in dateien:
                 return self._aus(404, {"fehler": "Nicht gefunden"})
             with open(os.path.join(HIER, dateien[p][0]), "rb") as f:

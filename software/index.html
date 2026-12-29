@@ -66,7 +66,7 @@ h2{font-size:18px;margin:20px 0 8px}
 <div class="re"><h2>Kanäle</h2><p class="hin" id="handhin"></p><div id="gitter"></div></div><div class="fo"><h2 id="fh">Reihenfolge</h2><ol id="folge"></ol></div></section>
 <section id="planen" hidden><div class="plk"><label>Gespeicherte Pläne<select id="p_wahl"></select></label><label>Name dieses Plans<input id="p_name" maxlength="60" placeholder="z. B. Silvester 2026"></label>
 <div class="kn"><button id="p_neu">Neu</button><button id="p_kopie">Kopie</button><button id="p_weg">Löschen</button></div>
-<div class="kn"><button id="p_sich">Plan als Datei sichern</button><button id="p_alle">Alle sichern</button><button id="p_lad">Datei laden</button><input type="file" id="p_datei" accept=".json,application/json" hidden></div></div><p class="hin" id="planhin"></p><div class="zeiten"><span class="hin">Alle Batterien:</span><button data-z="fw">FWsim-Zeiten</button><button data-z="orig">Originalzeiten</button></div><ol id="edit"></ol><div id="summe" aria-live="polite"></div>
+<div class="kn"><button id="p_sich">Plan als Datei sichern</button><button id="p_alle">Alle sichern</button><button id="p_lad">Datei laden</button><button id="p_druck">Drucken</button><input type="file" id="p_datei" accept=".json,application/json" hidden></div></div><p class="hin" id="planhin"></p><div class="zeiten"><span class="hin">Alle Batterien:</span><button data-z="fw">FWsim-Zeiten</button><button data-z="orig">Originalzeiten</button></div><ol id="edit"></ol><div id="summe" aria-live="polite"></div>
 <div class="reihe"><button id="dazu">Batterie hinzufügen</button><button id="sichern" class="haupt">Plan speichern</button></div></section>
 <section id="technik" hidden><h2>Einstellungen</h2><div class="feld" style="grid-template-columns:1fr 1fr">
 <label>Betrieb<select id="c_sim"><option value="1">Simulation</option><option value="0">Echte Platine</option></select></label>
@@ -179,6 +179,12 @@ $('p_weg').onclick=()=>dialog('Plan löschen?','„'+planAlt+'“ wird vom Pi ge
 function alsDatei(plaene,name){const a=E('a',{href:URL.createObjectURL(new Blob([JSON.stringify({zuendpult:1,plaene},null,1)],{type:'application/json'})),download:'Zuendplan '+name.replace(/[^\p{L}\p{N} ._-]+/gu,' ').trim()+'.json'});document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),9000)}
 $('p_sich').onclick=()=>{const n=$('p_name').value.trim()||'ohne Namen';alsDatei([{name:n,plan}],n)};
 $('p_alle').onclick=async()=>{const r=await tu('plaene_holen');if(r)alsDatei(r.plaene,'alle '+new Date().toISOString().slice(0,10))};
+if(location.protocol==='file:'||location.hostname.includes('claude'))$('p_druck').hidden=true;
+$('p_druck').onclick=async()=>{if(S.zustand!=='sicher')return melde('Drucken geht nur gesichert.');const w=window.open('','zpdruck');const r=await tu('plaene_holen');if(!r){if(w)w.close();return}
+ const n=$('p_name').value.trim()||'ohne Namen',l=plan.length?r.plaene.filter(p=>p.name!==n&&p.name!==planAlt):r.plaene;if(plan.length)l.unshift({name:n,plan});
+ if(!l.length){if(w)w.close();return melde('Es gibt noch keinen Plan zum Drucken.')}
+ try{localStorage.setItem('zuendpult-uebergabe',JSON.stringify({zuendpult:1,plaene:l,aktuell:n,platinen:S.kanaele===24?'24':S.platinen[0][0]==='8er'?'8':'16',stand:new Date().toTimeString().slice(0,5)}))}catch(e){}
+ if(w)w.location='/drucken';else melde('Der Browser hat das neue Fenster blockiert. Bitte für diese Seite erlauben.')};
 $('p_lad').onclick=()=>verwerfen(async()=>{$('p_datei').value='';$('p_datei').click()});
 $('p_datei').onchange=async function(){const f=this.files[0];if(!f)return;let j;try{j=JSON.parse(await f.text())}catch(e){}if(!j||j.zuendpult!==1)return melde('Das ist keine Plan-Datei vom Zündpult.');
  const r=await tu('plaene_laden',{plaene:j.plaene});if(r){geaendert=false;await frag();hinweis(r.namen.length===1?'Geladen: '+r.namen[0]:r.namen.length+' Pläne geladen')}};
