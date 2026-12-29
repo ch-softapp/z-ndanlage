@@ -36,17 +36,23 @@ def bef_kanal(k, ein):
 TABELLE = {(15, False): b":FE05000E0000FF\r\n", (16, True): b":FE05000FFF00FF\r\n",
            (16, False): b":FE05000F0000FE\r\n"}
 ALLE_AUS = rahmen(0xFE, 0x0F, 0, 0, 0, 16, 2, 0, 0)
+ALLE_AUS_TABELLE = b":FE0F000000010020000E1\r\n"      # so steht es beim Haendler, eine Null mehr
 STATUS = rahmen(0xFE, 1, 0, 0, 0, 16)
-# Die Haendlertabelle zeigt in der Antwort eine Null mehr als der Modbus-Standard, beides wird gelesen.
-ANTWORT = re.compile(rb":FE010{1,2}2([0-9A-F]{4})([0-9A-F]{2})")
+# Die Haendlertabelle zeigt in der Antwort zusaetzliche Nullen (:FE0100200000FF statt :FE01020000FF),
+# alle Fassungen werden gelesen. Es zaehlt nur, was zur Pruefsumme passt.
+ANTWORT = re.compile(rb":FE010{1,3}2([0-9A-F]{4,5})([0-9A-F]{2})(?![0-9A-F])")
 
 
 def lies_status(roh):
     m = ANTWORT.search(roh)
     if not m:
         return None
-    d = bytes.fromhex(m[1].decode())
-    return d if lrc(bytes([0xFE, 1, 2]) + d) == int(m[2], 16) else None
+    z = m[1].decode()
+    for t in ([z] if len(z) == 4 else [z[1:], z[:4]]):
+        d = bytes.fromhex(t)
+        if lrc(bytes([0xFE, 1, 2]) + d) == int(m[2], 16):
+            return d
+    return None
 
 
 class Simulation:
@@ -98,6 +104,14 @@ class Platine:
 
     def alle_aus(self):
         self._senden(ALLE_AUS)
+        try:
+            rest = self.eingeschaltet()
+        except OSError:
+            rest = {0}
+        if rest:                                # Sammelbefehl nicht verstanden: Fassung vom Haendler, dann einzeln
+            self._senden(ALLE_AUS_TABELLE)
+            for k in rest - {0}:
+                self.kanal(k, False)
 
     def eingeschaltet(self):
         for _ in range(3):

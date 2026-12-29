@@ -37,6 +37,8 @@ class Platine:
                     z, puffer = puffer.split(b"\n", 1)
                     try:
                         z = z.strip()
+                        if z == b":FE0F000000010020000E1":      # Fassung aus der Haendlertabelle
+                            continue
                         b = bytes.fromhex(z[z.index(b":") + 1:].decode())
                     except ValueError:
                         self.fremd.append(z)
