@@ -104,7 +104,16 @@ class Platine:
             self._senden(TABELLE[k, bool(ein)])
 
     def alle_aus(self):
+        war = sorted(self.soll)
         self.soll.clear()
+        if not self.rueck:
+            # Ohne Rueckmeldung ist unbekannt, ob die Platine den Sammelbefehl versteht. Deshalb einzeln:
+            # was an ist sofort, sonst (Verbinden, Scharfschalten, Ende) jeden Kanal
+            if not war:
+                self.s.timeout = 0.1            # 16 Kanaele muessen unter 2 s bleiben, sonst meldet die Seite einen Abriss
+            for k in war or range(1, 17):
+                self.kanal(k, False)
+            self.s.timeout = 0.15
         self._senden(ALLE_AUS)
         try:
             rest = self.eingeschaltet() if self.rueck else {0}
@@ -112,7 +121,7 @@ class Platine:
             rest = {0}
         if rest:                                # Sammelbefehl nicht verstanden: Fassung vom Haendler, dann einzeln
             self._senden(ALLE_AUS_TABELLE)
-            for k in rest - {0}:
+            for k in war if 0 in rest and self.rueck else rest - {0}:
                 self.kanal(k, False)
 
     def eingeschaltet(self):
